@@ -1,4 +1,6 @@
 
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
@@ -16,6 +18,10 @@ from app.routes import (
 )
 
 
+# ==========================================
+# FASTAPI APPLICATION
+# ==========================================
+
 app = FastAPI(
     title="GenAI Financial Advisor",
     description="AI-powered personal finance management application",
@@ -23,22 +29,35 @@ app = FastAPI(
 )
 
 
-# CORS Configuration
+# ==========================================
+# CORS CONFIGURATION
+# ==========================================
+
+frontend_url = os.getenv("FRONTEND_URL", "").rstrip("/")
+
+allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+]
+
+if frontend_url:
+    allowed_origins.append(frontend_url)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:4173",
-        "http://127.0.0.1:4173"
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
-# Register API Routes
+# ==========================================
+# REGISTER API ROUTES
+# ==========================================
+
 app.include_router(dashboard.router)
 app.include_router(transactions.router)
 app.include_router(ai_advisor.router)
@@ -46,9 +65,16 @@ app.include_router(budgets.router)
 app.include_router(financial_goals.router)
 
 
-# Create Database Tables
+# ==========================================
+# CREATE DATABASE TABLES
+# ==========================================
+
 Base.metadata.create_all(bind=engine)
 
+
+# ==========================================
+# HOME ROUTE
+# ==========================================
 
 @app.get("/")
 def home():
@@ -58,10 +84,20 @@ def home():
     }
 
 
+# ==========================================
+# HEALTH CHECK
+# ==========================================
+
 @app.get("/health")
 def health_check():
-    return {"status": "healthy"}
+    return {
+        "status": "healthy"
+    }
 
+
+# ==========================================
+# DATABASE CONNECTION CHECK
+# ==========================================
 
 @app.get("/db-check")
 def database_check():
@@ -74,12 +110,16 @@ def database_check():
             "database": "PostgreSQL"
         }
 
-    except SQLAlchemyError as error:
+    except SQLAlchemyError:
         return {
             "status": "error",
-            "details": str(error)
+            "details": "Database connection failed"
         }
 
+
+# ==========================================
+# ABOUT PROJECT
+# ==========================================
 
 @app.get("/about")
 def about():
@@ -90,6 +130,10 @@ def about():
         "frontend": "React + TypeScript"
     }
 
+
+# ==========================================
+# API INFORMATION
+# ==========================================
 
 @app.get("/api")
 def api_home():
